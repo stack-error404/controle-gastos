@@ -54,7 +54,11 @@ Página institucional: <https://stack-error404.github.io/controle-gastos/docs/>
 Aplicativo: <https://stack-error404.github.io/controle-gastos/>
 
 ## Atualização
-O service worker usa um cache versionado (`livro-caixa-v4.4.0-r3`). Ao publicar uma atualização futura, incremente o sufixo `-rN` em `service-worker.js` e envie os arquivos para a branch `main`. Ao abrir o aplicativo, ele consulta automaticamente o service worker publicado; se houver uma versão nova, ativa o cache novo, remove o antigo e recarrega a tela. O app informa a verificação e confirma quando foi atualizado. O app continua funcionando offline com a última versão armazenada quando não houver conexão.
+O service worker usa um cache versionado (`livro-caixa-v4.4.0-r4`). Ao publicar uma atualização futura, incremente o sufixo `-rN` em `service-worker.js` e envie os arquivos para a branch `main`. Ao abrir o aplicativo, ele consulta automaticamente o service worker publicado; se houver uma versão nova, ativa o cache novo, remove o antigo e recarrega a tela. O app informa a verificação e confirma quando foi atualizado. O app continua funcionando offline com a última versão armazenada quando não houver conexão.
+
+## Teste de restauração de backup
+
+Execute `node tests/backup-restore.test.cjs` para testar a restauração local com dados fictícios, incluindo regras recorrentes, cartões, notas fixadas, cancelamento e arquivos inválidos. O teste não acessa dados reais nem a sincronização em nuvem.
 
 ## Novidades 4.4.0
 
