@@ -120,7 +120,7 @@
       if (key.startsWith("lc:v3:budget:")) {
         if (Number(raw) > 0) return true;
       }
-      if (key === "lc:v3:cards" || key === "lc:v3:recurring" || key === "lc:v4:createdMonths") {
+      if (key === "lc:v4:notes" || key === "lc:v3:cards" || key === "lc:v3:recurring" || key === "lc:v4:createdMonths") {
         try {
           const value = JSON.parse(raw);
           if (Array.isArray(value) ? value.length : value && Object.keys(value).length) return true;
@@ -333,11 +333,12 @@
     applyingRemote = true;
     try {
       const remoteKeys = new Set(Object.keys(row.state));
-      localSyncKeys().forEach(key => {
-        if (!remoteKeys.has(key)) localStorage.removeItem(key);
-      });
+      // Grava primeiro e remove depois: se faltar espaço, nada é apagado antes.
       Object.entries(row.state).forEach(([key, value]) => {
         if (typeof value === "string") localStorage.setItem(key, value);
+      });
+      localSyncKeys().forEach(key => {
+        if (!remoteKeys.has(key)) localStorage.removeItem(key);
       });
       localStorage.setItem(META.version, String(row.version || 0));
       localStorage.setItem(META.syncedAt, row.updated_at || new Date().toISOString());

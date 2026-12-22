@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050608">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Livro Caixa">
   <title>Livro Caixa</title>
 
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="assets/icon-180.png">
-  <link rel="icon" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png?v=5">
+  <link rel="icon" type="image/png" href="assets/icon-192.png?v=5">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -170,7 +171,7 @@
           </button>
         </div>
 
-        <div class="paper-footer-note">Livro Caixa · Versão 4.3.0</div>
+        <div class="paper-footer-note">Livro Caixa · Versão 4.4.0</div>
 
       </section>
 
@@ -370,6 +371,27 @@
           </div>
           <div class="top-days" id="topExpenseDays"></div>
         </section>
+      </section>
+
+      <!-- NOTAS -->
+      <section class="paper-page" id="view-notes" data-view="notes">
+        <div class="paper-grain" aria-hidden="true"></div>
+        <div class="page-heading">
+          <span class="eyebrow">Notas</span>
+          <h2>Anotações rápidas</h2>
+          <p>Lembretes, metas e ideias financeiras. Ficam salvas e sincronizam com seus backups.</p>
+        </div>
+
+        <div class="notes-toolbar">
+          <div class="search-box notes-search">
+            <span>⌕</span>
+            <input id="notesSearch" type="search" placeholder="Buscar nas notas" autocomplete="off">
+          </div>
+          <button type="button" class="primary-paper-button compact notes-add" id="addNoteBtn"><span>+</span> Nova nota</button>
+        </div>
+
+        <div id="notesList" class="notes-list"></div>
+        <p id="notesEmpty" class="empty-state notes-empty" hidden>Nenhuma nota ainda. Toque em “Nova nota” para começar.</p>
       </section>
 
       <!-- AJUSTES -->
@@ -598,14 +620,17 @@
 
         <section class="settings-section about-section">
           <span class="eyebrow">Sobre</span>
-          <h3>Livro Caixa · Versão 4.3.0</h3>
+          <h3>Livro Caixa · Versão 4.4.0</h3>
 
           <p>Controle financeiro pessoal com armazenamento local, funcionamento offline e sincronização opcional entre aparelhos.</p>
         </section>
       </section>
     </main>
 
-    <nav class="bottom-nav" aria-label="Navegação principal">
+    <div class="bottom-nav-wrap" id="bottomNavWrap">
+    <span class="nav-hint nav-hint-left" aria-hidden="true">‹</span>
+    <span class="nav-hint nav-hint-right" aria-hidden="true">›</span>
+    <nav class="bottom-nav" id="bottomNav" aria-label="Navegação principal">
       <button class="nav-item active" type="button" data-target="home">
         <span class="nav-icon">⌂</span>
         <span>Início</span>
@@ -618,6 +643,10 @@
         <span class="nav-icon">⌁</span>
         <span>Análise</span>
       </button>
+      <button class="nav-item" type="button" data-target="notes">
+        <span class="nav-icon">✎</span>
+        <span>Notas</span>
+      </button>
       <button class="nav-item" type="button" data-target="planning">
         <span class="nav-icon">◷</span>
         <span>Planejar</span>
@@ -627,6 +656,7 @@
         <span>Ajustes</span>
       </button>
     </nav>
+    </div>
   </div>
 
   <!-- MODAL LANÇAMENTO -->
@@ -759,6 +789,31 @@
     </section>
   </div>
 
+
+  <!-- MODAL NOTA -->
+  <div class="modal-backdrop" id="noteModal" hidden>
+    <section class="paper-modal" role="dialog" aria-modal="true" aria-labelledby="noteModalTitle">
+      <button type="button" class="modal-close" data-close-note aria-label="Fechar">×</button>
+      <div class="modal-heading">
+        <span class="eyebrow">Notas</span>
+        <h2 id="noteModalTitle">Nova nota</h2>
+      </div>
+      <form id="noteForm">
+        <input type="hidden" id="noteId">
+        <label class="form-field">
+          <span>Título</span>
+          <input id="noteTitle" type="text" maxlength="80" placeholder="Ex.: Meta de viagem" autocomplete="off">
+        </label>
+        <label class="form-field">
+          <span>Conteúdo</span>
+          <textarea id="noteBody" rows="8" maxlength="5000" placeholder="Escreva aqui..."></textarea>
+        </label>
+        <label class="note-pin-row"><input type="checkbox" id="notePinned"> <span>Fixar no topo</span></label>
+        <button type="submit" class="primary-paper-button compact">Salvar nota</button>
+        <button type="button" class="secondary-paper-button compact danger-text" id="deleteNoteBtn" hidden>Excluir nota</button>
+      </form>
+    </section>
+  </div>
 
   <!-- MODAL DE TEMAS -->
   <div class="modal-backdrop" id="paletteModal" hidden>

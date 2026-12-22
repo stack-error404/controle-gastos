@@ -1416,16 +1416,24 @@ p{margin:0}
 /* --------------------------------------------------------------------------
    Navegação
    -------------------------------------------------------------------------- */
-.bottom-nav{
+.bottom-nav-wrap{
   position:fixed;
   left:50%;
   bottom:max(10px,env(safe-area-inset-bottom));
   transform:translateX(-50%);
   z-index:20;
   width:min(calc(100% - 24px),520px);
+}
+.bottom-nav{
+  position:relative;
+  width:100%;
   min-height:64px;
-  display:grid;
-  grid-template-columns:repeat(5,1fr);
+  display:flex;
+  overflow-x:auto;
+  scroll-snap-type:x mandatory;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
   padding:7px;
   border:1px solid var(--line-strong);
   border-radius:16px;
@@ -1434,7 +1442,10 @@ p{margin:0}
   backdrop-filter:blur(16px);
   -webkit-backdrop-filter:blur(16px);
 }
+.bottom-nav::-webkit-scrollbar{display:none}
 .nav-item{
+  flex:0 0 25%;
+  scroll-snap-align:start;
   position:relative;
   display:flex;flex-direction:column;align-items:center;gap:4px;
   padding:8px 3px;
@@ -2223,3 +2234,56 @@ body.theme-bone .credit-card-item{
   #reportModal .report-table th,
   #reportModal .report-table td{border-color:#aaa!important}
 }
+
+
+/* --------------------------------------------------------------------------
+   Notas
+   -------------------------------------------------------------------------- */
+.notes-toolbar{position:relative;z-index:1;display:grid;grid-template-columns:1fr auto;gap:8px;margin:0 0 12px;align-items:stretch}
+.notes-search{margin:0;grid-template-columns:auto 1fr}
+.notes-search input{width:100%}
+.notes-add{width:auto;margin:0;white-space:nowrap}
+.notes-list{position:relative;z-index:1;display:grid;gap:8px}
+.note-card{
+  display:flex;flex-direction:column;gap:6px;text-align:left;width:100%;
+  padding:14px;border:1px solid var(--line);border-radius:var(--radius-md);
+  background:var(--surface-2);color:var(--text);cursor:pointer;
+  transition:border-color .18s ease,background .18s ease,transform .12s ease;
+}
+.note-card:hover{border-color:var(--line-strong)}
+.note-card:active{transform:scale(.992)}
+.note-card.pinned{border-color:color-mix(in srgb,var(--accent) 38%,var(--line));background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 7%,var(--surface-2)),var(--surface-2) 70%)}
+.note-meta{display:flex;justify-content:space-between;gap:10px;font-family:var(--font-mono);font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.note-card.pinned .note-meta span:first-child{color:var(--accent)}
+.note-card strong{font-size:15px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
+.note-preview{font-size:12.5px;color:var(--muted);line-height:1.5;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.notes-empty{position:relative;z-index:1;text-align:center;padding:26px 10px;color:var(--muted)}
+#noteBody{min-height:150px;resize:vertical;line-height:1.5}
+.note-pin-row{display:flex;align-items:center;gap:10px;margin:2px 0 14px;font-size:13px;color:var(--muted);cursor:pointer}
+.note-pin-row input{accent-color:var(--accent);width:18px;height:18px}
+#deleteNoteBtn{margin-top:8px;width:100%}
+.danger-text{color:var(--red)}
+@media (max-width:420px){
+  .notes-toolbar{grid-template-columns:1fr}
+}
+
+/* Dica de que a barra desliza */
+.bottom-nav.more-right{-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}
+.bottom-nav.more-left{-webkit-mask-image:linear-gradient(270deg,#000 80%,transparent);mask-image:linear-gradient(270deg,#000 80%,transparent)}
+.bottom-nav.more-left.more-right{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.nav-hint{
+  position:absolute;top:50%;z-index:2;
+  width:22px;height:22px;margin-top:-11px;
+  display:grid;place-items:center;
+  border-radius:50%;
+  background:var(--accent);color:var(--accent-ink);
+  font-family:var(--font-mono);font-size:15px;line-height:1;font-weight:600;
+  box-shadow:0 0 12px color-mix(in srgb,var(--accent) 55%,transparent);
+  pointer-events:none;opacity:0;transition:opacity .2s ease;
+}
+.nav-hint-right{right:-6px;animation:navNudgeR 1.4s ease-in-out infinite}
+.nav-hint-left{left:-6px;animation:navNudgeL 1.4s ease-in-out infinite}
+.bottom-nav-wrap.more-right .nav-hint-right,.bottom-nav-wrap.more-left .nav-hint-left{opacity:1}
+@keyframes navNudgeR{50%{transform:translateX(3px)}}
+@keyframes navNudgeL{50%{transform:translateX(-3px)}}
+@media (prefers-reduced-motion:reduce){.nav-hint{animation:none}}

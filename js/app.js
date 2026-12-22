@@ -1,5 +1,5 @@
 
-const APP_VERSION = "4.3.0";
+const APP_VERSION = "4.4.0";
 
 const MONTHS = [
   "janeiro","fevereiro","março","abril","maio","junho",
@@ -23,6 +23,7 @@ const KEYS = {
   recurring: "lc:v3:recurring",
   textZoom: "lc:v3:textZoom",
   createdMonths: "lc:v4:createdMonths",
+  notes: "lc:v4:notes",
   monthNavigationMigration: "lc:v4:monthNavigationV1"
 };
 const PAYMENT_LABELS={cash:"Dinheiro",pix:"Pix",debit:"Cartão de débito",credit:"Cartão de crédito",crypto:"Criptomoeda",unspecified:"Não informado"};
@@ -967,6 +968,7 @@ function activateView(target){
   document.querySelectorAll(".nav-item").forEach(item=>{
     item.classList.toggle("active",item.dataset.target===target);
   });
+  document.querySelector(`.nav-item[data-target="${target}"]`)?.scrollIntoView({behavior:"smooth",inline:"nearest",block:"nearest"});
   document.querySelectorAll(".paper-page").forEach(view=>{
     view.classList.toggle("active-view",view.dataset.view===target);
   });
@@ -1311,6 +1313,7 @@ function importBackupFile(file){
       }
 
       loadMonthData();
+      loadNotes(); renderNotes();
       renderLastBackup();
       showToast("Backup importado com sucesso.");
     }catch(err){
@@ -1506,6 +1509,11 @@ async function refreshApp(){
       const regs = await navigator.serviceWorker.getRegistrations();
       await Promise.all(regs.map(r=>r.update()));
     }
+    // Limpa os caches antigos para que todos os arquivos novos sejam baixados de novo.
+    if("caches" in window){
+      const names = await caches.keys();
+      await Promise.all(names.map(n=>caches.delete(n)));
+    }
     showToast("Atualização verificada. Recarregando…");
   }catch{
     showToast(navigator.onLine ? "Não foi possível verificar agora." : "Sem conexão. Usando a versão offline.");
@@ -1593,6 +1601,125 @@ window.addEventListener("offline",updatePwaStatus);
 renderLastBackup();
 updatePwaStatus();
 
+
+/* --------------------------------------------------------------------------
+   Notas
+   -------------------------------------------------------------------------- */
+let notes = [];
+
+function loadNotes(){
+  try{
+    const value = JSON.parse(localStorage.getItem(KEYS.notes) || "[]");
+    notes = (Array.isArray(value) ? value : []).filter(n=>n && typeof n==="object" && n.id).map(n=>({
+      id:String(n.id),
+      title:String(n.title||""),
+      body:String(n.body||""),
+      pinned:Boolean(n.pinned),
+      created:Number(n.created)||Date.now(),
+      updated:Number(n.updated)||Number(n.created)||Date.now()
+    }));
+  }catch{ notes = []; }
+}
+
+function saveNotes(){
+  try{ localStorage.setItem(KEYS.notes, JSON.stringify(notes)); }
+  catch{ showToast("Não foi possível salvar a nota (armazenamento cheio)."); return false; }
+  return true;
+}
+
+function formatNoteDate(ts){
+  const d = new Date(ts);
+  return `${String(d.getDate()).padStart(2,"0")} ${MONTHS_SHORT[d.getMonth()]} · ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+}
+
+function renderNotes(){
+  const list = $("notesList"); if(!list) return;
+  const q = ($("notesSearch").value||"").trim().toLowerCase();
+  const visible = notes
+    .filter(n=>!q || n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q))
+    .sort((a,b)=>(b.pinned-a.pinned)||(b.updated-a.updated));
+  list.innerHTML = visible.map(n=>`
+    <button type="button" class="note-card${n.pinned?" pinned":""}" data-note-id="${escapeHtml(n.id)}">
+      <span class="note-meta"><span>${n.pinned?"◆ fixada":"nota"}</span><span>${formatNoteDate(n.updated)}</span></span>
+      <strong>${escapeHtml(n.title||"Sem título")}</strong>
+      <span class="note-preview">${escapeHtml(n.body.slice(0,180))}</span>
+    </button>`).join("");
+  const empty = $("notesEmpty");
+  empty.hidden = visible.length>0;
+  empty.textContent = notes.length ? "Nenhuma nota encontrada." : "Nenhuma nota ainda. Toque em “Nova nota” para começar.";
+}
+
+function openNoteModal(note=null){
+  $("noteId").value = note ? note.id : "";
+  $("noteTitle").value = note ? note.title : "";
+  $("noteBody").value = note ? note.body : "";
+  $("notePinned").checked = note ? note.pinned : false;
+  $("noteModalTitle").textContent = note ? "Editar nota" : "Nova nota";
+  $("deleteNoteBtn").hidden = !note;
+  $("noteModal").hidden = false;
+  document.body.classList.add("modal-open");
+  setTimeout(()=>$(note?"noteBody":"noteTitle").focus(),60);
+}
+
+function closeNoteModal(){
+  $("noteModal").hidden = true;
+  document.body.classList.remove("modal-open");
+}
+
+function setupNotes(){
+  loadNotes();
+  renderNotes();
+  $("addNoteBtn").addEventListener("click",()=>openNoteModal());
+  $("notesSearch").addEventListener("input",renderNotes);
+  document.querySelectorAll("[data-close-note]").forEach(b=>b.addEventListener("click",closeNoteModal));
+  $("noteModal").addEventListener("click",e=>{ if(e.target===$("noteModal")) closeNoteModal(); });
+  $("notesList").addEventListener("click",e=>{
+    const card = e.target.closest("[data-note-id]"); if(!card) return;
+    const note = notes.find(n=>n.id===card.dataset.noteId);
+    if(note) openNoteModal(note);
+  });
+  $("noteForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    const id = $("noteId").value;
+    const title = $("noteTitle").value.trim();
+    const body = $("noteBody").value.trim();
+    if(!title && !body){ showToast("Escreva algo na nota."); return; }
+    const pinned = $("notePinned").checked;
+    const existing = notes.find(n=>n.id===id);
+    if(existing) Object.assign(existing,{title,body,pinned,updated:Date.now()});
+    else notes.push({id:uid("note"),title,body,pinned,created:Date.now(),updated:Date.now()});
+    if(!saveNotes()) return;
+    closeNoteModal(); renderNotes();
+    showToast(existing?"Nota atualizada.":"Nota salva.");
+  });
+  $("deleteNoteBtn").addEventListener("click",()=>{
+    const id = $("noteId").value;
+    if(!id || !confirm("Excluir esta nota?")) return;
+    notes = notes.filter(n=>n.id!==id);
+    saveNotes(); closeNoteModal(); renderNotes(); showToast("Nota excluída.");
+  });
+}
+
+/* Dica visual de rolagem da barra inferior */
+function setupNavHint(){
+  const nav=$("bottomNav"), wrap=$("bottomNavWrap"); if(!nav||!wrap) return;
+  const update=()=>{
+    const right=nav.scrollLeft+nav.clientWidth<nav.scrollWidth-4;
+    const left=nav.scrollLeft>4;
+    [nav,wrap].forEach(el=>{ el.classList.toggle("more-right",right); el.classList.toggle("more-left",left); });
+  };
+  nav.addEventListener("scroll",update,{passive:true});
+  window.addEventListener("resize",update);
+  update();
+  // Demonstração única: dá uma "espiada" nos itens escondidos na primeira visita.
+  if(!localStorage.getItem("lcdevice:navHintSeen") && nav.scrollWidth>nav.clientWidth){
+    setTimeout(()=>{
+      nav.scrollTo({left:nav.scrollWidth,behavior:"smooth"});
+      setTimeout(()=>nav.scrollTo({left:0,behavior:"smooth"}),900);
+    },900);
+    localStorage.setItem("lcdevice:navHintSeen","1");
+  }
+}
 
 /* Temas */
 function setPalette(paletteId, notify = true){
@@ -2075,6 +2202,7 @@ document.addEventListener("keydown",e=>{
     if(!$("reportModal").hidden) closeReport();
     if(!$("cardModal").hidden) closeCardModal();
     if($("paletteModal") && !$("paletteModal").hidden) closePaletteModal();
+    if(!$("noteModal").hidden) closeNoteModal();
     if($("ocrTipsModal") && !$("ocrTipsModal").hidden && globalThis.OCR) globalThis.OCR.closeOcrTipsModal();
   }
 });
@@ -2089,7 +2217,12 @@ if("serviceWorker" in navigator){
     if(hadController){
       navigator.serviceWorker.addEventListener("controllerchange",()=>{
         sessionStorage.setItem("lc:updateNotice","1");
-        location.reload();
+        // Não recarrega no meio de uma edição: espera fechar o modal aberto.
+        const reload=()=>{
+          if(document.body.classList.contains("modal-open")) return setTimeout(reload,1500);
+          location.reload();
+        };
+        reload();
       },{once:true});
     }
 
@@ -2107,3 +2240,5 @@ if(sessionStorage.getItem("lc:updateNotice")==="1"){
 
 setupSwipeGestures();
 loadMonthData();
+setupNotes();
+setupNavHint();

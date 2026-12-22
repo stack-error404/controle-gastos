@@ -1,4 +1,4 @@
-const CACHE = "livro-caixa-v4.3.0-r1";
+const CACHE = "livro-caixa-v4.4.0-r3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -37,19 +37,19 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
 
   event.respondWith(
-    fetch(req)
+    fetch(req, req.mode === "navigate" || new URL(req.url).origin === self.location.origin ? { cache: "no-cache" } : undefined)
       .then(response => {
         if (response && response.status === 200 && (response.type === "basic" || response.type === "cors")) {
           const copy = response.clone();
-          caches.open(CACHE).then(cache => cache.put(req, copy));
+          event.waitUntil(caches.open(CACHE).then(cache => cache.put(req, copy)).catch(() => {}));
         }
         return response;
       })
       .catch(() => {
         return caches.match(req).then(cached => {
           if (cached) return cached;
-          if (req.mode === "navigate") return caches.match("./index.html");
-          return null;
+          if (req.mode === "navigate") return caches.match("./index.html").then(r => r || Response.error());
+          return Response.error();
         });
       })
   );

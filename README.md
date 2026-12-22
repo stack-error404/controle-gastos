@@ -1,4 +1,4 @@
-# Livro Caixa — V4.3.0
+# Livro Caixa — V4.4.0
 
 Aplicativo web/PWA de controle financeiro pessoal.
 
@@ -54,7 +54,15 @@ Página institucional: <https://stack-error404.github.io/controle-gastos/docs/>
 Aplicativo: <https://stack-error404.github.io/controle-gastos/>
 
 ## Atualização
-O service worker usa um cache versionado (`livro-caixa-v4.3.0-r1`). Ao publicar uma atualização futura, incremente o sufixo `-rN` em `service-worker.js` e envie os arquivos para a branch `main`. Ao abrir o aplicativo, ele consulta automaticamente o service worker publicado; se houver uma versão nova, ativa o cache novo, remove o antigo e recarrega a tela. O app informa a verificação e confirma quando foi atualizado. O app continua funcionando offline com a última versão armazenada quando não houver conexão.
+O service worker usa um cache versionado (`livro-caixa-v4.4.0-r3`). Ao publicar uma atualização futura, incremente o sufixo `-rN` em `service-worker.js` e envie os arquivos para a branch `main`. Ao abrir o aplicativo, ele consulta automaticamente o service worker publicado; se houver uma versão nova, ativa o cache novo, remove o antigo e recarrega a tela. O app informa a verificação e confirma quando foi atualizado. O app continua funcionando offline com a última versão armazenada quando não houver conexão.
+
+## Novidades 4.4.0
+
+- nova aba **Notas**: criar, editar, fixar, buscar e excluir anotações, incluídas no backup e na sincronização;
+- barra inferior deslizante: 4 itens visíveis e os demais (Planejar, Ajustes) escondidos ao lado, com setinha e esmaecimento indicando o deslize;
+- novo ícone minimalista no tema Void · Lima (tela inicial do celular);
+- botão **Atualizar** limpa o cache e recarrega todos os arquivos;
+- correções de estabilidade no service worker, na sincronização e no recarregamento automático.
 
 ## Novidades 4.3.0
 - **sincronização opcional entre aparelhos** com Supabase (Postgres + autenticação);
