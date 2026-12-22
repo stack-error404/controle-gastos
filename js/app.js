@@ -1303,8 +1303,9 @@ function importBackupFile(file){
            migrateLegacyMonth(lkey.slice("expenses:".length));
          }
        }
-       loadMonthData();
+      // Recarregue as regras e os cartões do backup antes de gerar lançamentos.
       loadCategories();
+      loadPlanningData();
 
       const stored = localStorage.getItem(KEYS.month);
       if(stored && /^\d{4}-\d{2}$/.test(stored)){
